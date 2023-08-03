@@ -7,6 +7,7 @@ Taroskyのオーガニゼーションで共有している[ワークフロー](h
 ### PHPUnit
 
 PHP+MySQL+WordPressをインストールし、ユニットテストを行います。リポジトリにcomposerが入っており、PHPUnitをcomposer scriptから実行できる必要があります。
+デフォルトのコマンドは `test` です。変更する場合は `composer_command: unittest` というように指定してください。
 
 ```
 jobs:
@@ -23,7 +24,7 @@ jobs:
 
 ### PHP CodeSniffer
 
-PHPでcomposerをインストールし、スクリプトを実行します。
+PHPでcomposerをインストールし、スクリプトを実行します。`composer lint` で動作します。コマンド名を変更する場合は `composer_command: lint_php` で指定してください。
 
 ```
 jobs:
@@ -47,7 +48,10 @@ jobs:
 
 ### backlog
 
-Backlogの課題番号がコミットメッセージに含まれている場合、通知を行います。tarosky-bot というユーザーがBacklogの当該プロジェクトのメンバーになっている必要があります。
+Backlogの課題番号がコミットメッセージに含まれている場合、通知を行います。
+
+- tarosky-bot というユーザーがBacklogの当該プロジェクトのメンバーになっている必要があります。
+- `secrets: inherit` を指定し、BacklogのAPIキーをワークフローが利用できるようにしてください。
 
 ```
 jobs:
@@ -55,6 +59,7 @@ jobs:
     uses: tarosky/workflows/.github/workflows/backlog.yml@main
     with:
       project: PJ_STANDARD
+    secrets: inherit
 ```
 
 
@@ -73,5 +78,3 @@ jobs:
       - name: Clean Package
         uses: tarosky/workflows/actions/distignore@main
 ```
-
------
