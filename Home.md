@@ -2,7 +2,7 @@ Taroskyのオーガニゼーションで共有している[ワークフロー](h
 
 ## ワークフロー
 
-[.github/workflows](./.github/workflows)に格納されています。それ自体で完結します。各オプションはymlファイルの先頭に記載されている`inputs`項目で確認できます。オプションはjob内の`with`で[指定](https://docs.github.com/ja/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idwith)します。
+[.github/workflows](https://github.com/tarosky/workflows/tree/main/.github/workflows)に格納されています。それ自体で完結します。各オプションはymlファイルの先頭に記載されている`inputs`項目で確認できます。オプションはjob内の`with`で[指定](https://docs.github.com/ja/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idwith)します。
 
 ### PHPUnit
 
