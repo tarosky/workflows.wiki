@@ -9,7 +9,7 @@ Taroskyのオーガニゼーションで共有している[ワークフロー](h
 PHP+MySQL+WordPressをインストールし、ユニットテストを行います。リポジトリにcomposerが入っており、PHPUnitをcomposer scriptから実行できる必要があります。
 デフォルトのコマンドは `test` です。変更する場合は `composer_command: unittest` というように指定してください。
 
-```
+```yaml
 jobs:
   test:
     strategy:
@@ -26,7 +26,7 @@ jobs:
 
 PHPでcomposerをインストールし、スクリプトを実行します。`composer lint` で動作します。コマンド名を変更する場合は `composer_command: lint_php` で指定してください。
 
-```
+```yaml
 jobs:
   phpcs:
     uses: tarosky/workflows/.github/workflows/phpcs.yml@main
@@ -36,14 +36,16 @@ jobs:
 
 ### npmテスト
 
-Nodeをインストールし、npmでテストを行います。npm スクリプトで `test` が動作することが前提です。また、`package`にコマンド名を渡すことで、ビルドが成功するかを検証することも可能です。これはdependabotなどを有効にしている場合に活用できます。
+Nodeをインストールし、npmでテストを行います。npm スクリプトで `lint` が動作することが前提です。また、`package`にコマンド名を渡すことで、ビルドが成功するかを検証することも可能です。これはdependabotなどを有効にしている場合に活用できます。
 
-```
+```yaml
 jobs:
   assets:
     uses: tarosky/workflows/.github/workflows/npm.yml@main
     with:
-      package: package
+      node_version: 16 # デフォルトは14
+      command: test # デフォルトは lint
+      package: build # この場合、 npm run build を実行。指定なしなら何もしない
 ```
 
 ### backlog
@@ -51,9 +53,11 @@ jobs:
 Backlogの課題番号がコミットメッセージに含まれている場合、通知を行います。
 
 - tarosky-bot というユーザーがBacklogの当該プロジェクトのメンバーになっている必要があります。
+- `BACKLOG_API_KEY` という名称で[APIキー](https://support-ja.backlog.com/hc/ja/articles/360035641754-API%E3%81%AE%E8%A8%AD%E5%AE%9A)がプロジェクトまたは組織で利用できる必要があります。
 - `secrets: inherit` を指定し、BacklogのAPIキーをワークフローが利用できるようにしてください。
+- `host` を変更すると、Backlog スペースを変更できます。
 
-```
+```yaml
 jobs:
   notify:
     uses: tarosky/workflows/.github/workflows/backlog.yml@main
@@ -66,7 +70,7 @@ jobs:
 
 設定したトリガーから指定するブランチへのPRを自動で作成します。デフォルト値では `main` ブランチへのPRが指定されており、`staging` ブランチから `main` ブランチへの自動PR作成を想定しています。PRのマージ先ブランチ名、PRタイトル、PRボディテキスト、付与するラベルを指定できます。
 
-```
+```yaml
 name: Auto PR to main branch from staging
 on:
   push:
@@ -84,7 +88,7 @@ jobs:
 
 `.distignore` ファイルがリポジトリにある場合、記載されているファイルをすべて削除します。リリース前の処理などに便利です。
 
-```
+```yaml
 jobs:
   release:
     steps:
