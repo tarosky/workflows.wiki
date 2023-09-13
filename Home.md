@@ -95,3 +95,30 @@ jobs:
       - name: Clean Package
         uses: tarosky/workflows/actions/distignore@main
 ```
+
+### wp-readme
+
+`README.md` をWordPressに対応した `readme.txt` に変換します。[wp-readme](https://github.com/fumikito/wp-readme)を利用しています。
+
+```yaml
+jobs:
+  release:
+    steps:
+      - name: Generate readme.txt
+        uses: tarosky/workflows/actions/wp-readme@main
+```
+
+### versioning
+
+GitHubのタグ情報を元に、style.cssなどのタグを書き換えます。`prefix` を指定すると、　`version` から削除する文字列を指定できます。
+
+```yaml
+jobs:
+  release:
+    steps:
+      - name: Versioning
+        uses: tarosky/workflows/actions/versioning@main
+        with:
+          version: ${{ github.ref }} # 大体の場合はGitHubのタグを参照します。
+          files: style.css # カンマ区切りで記載できます。
+```
