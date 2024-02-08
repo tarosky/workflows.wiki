@@ -34,6 +34,35 @@ jobs:
       version: 8.0
 ```
 
+### PHP Short Open Tag
+
+PHP8.0から `<?` が非推奨となりましが、この記法はPHP_CodeSnifferでは見つけることができないケースがあり、にもかかわらず本番環境でFatal Errorを起こすことがあったので、PHPファイルをスキャンし、ショートオープンタグを見つけるとエラーになります。`path`でスキャンするパスを指定してください。デフォルトはリポジトリルートです。
+
+```yaml
+jobs:
+  php-shor-open-tag:
+    uses: tarosky/workflows/.github/workflows/php-short-open-tag.yml@main
+    with:
+      path: 'wp-content/themes/my-theme' # WordPressを丸ごとディレクトリに入れている場合など
+```
+
+### PHP Lint
+
+Wordpress公式ディレクトリでは、SVNのpre-commitフックで`php -l file.php` を全PHPファイルに対して実行し、エラーが起きるとリジェクトします。composerなどを利用している場合、vendorディレクトリの中にある依存ライブラリがひっかかるケースもあり、なおかつデプロイという最終段階になってはじめて露見するので、事前にこのチェックを通過しておくとわかりやすいです。
+`path`でスキャンするパスを指定してください。デフォルトはリポジトリルートです。
+
+W.I.P ビルドスクリプトの指定などは実装予定です。
+
+```yaml
+jobs:
+  phplint:
+    uses: tarosky/workflows/.github/workflows/phplint.yml@main
+    with:
+      version: 8.1 # デプロイする際のPHPバージョンがわかっている場合など
+      path: 'wp-content/themes/my-theme' # WordPressを丸ごとディレクトリに入れている場合など
+```
+
+
 ### npmテスト
 
 Nodeをインストールし、npmでテストを行います。npm スクリプトで `lint` が動作することが前提です。また、`package`にコマンド名を渡すことで、ビルドが成功するかを検証することも可能です。これはdependabotなどを有効にしている場合に活用できます。
