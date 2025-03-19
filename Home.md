@@ -95,6 +95,30 @@ jobs:
     secrets: inherit
 ```
 
+### タグをブランチに限定する
+
+タグでプロダクションをリリースするような場合、そのタグがメインブランチに所属しているかどうかを確認します。
+リリース用のジョブの前に実行してください。
+
+```
+jobs:
+  # タグ付きコミットなら、それがmainブランチにあるのかチェックする
+  tags-check:
+    uses: tarosky/workflows/.github/workflows/check-tag-in-branch
+    if: contains(github.ref, 'refs/tags/')
+    with:
+      allowed_branch: "main"
+  # リリース作業のジョブ
+  release:
+    needs: tag-check # mainブランチのタグだけで実行
+    environment:
+      name: production
+      url: https://example.com
+    steps:
+      # 以下、リリース作業のステップ      
+```
+
+
 ### 自動PR
 
 設定したトリガーから指定するブランチへのPRを自動で作成します。デフォルト値では `main` ブランチへのPRが指定されており、`staging` ブランチから `main` ブランチへの自動PR作成を想定しています。PRのマージ先ブランチ名、PRタイトル、PRボディテキスト、付与するラベルを指定できます。
