@@ -104,7 +104,7 @@ jobs:
 jobs:
   # タグ付きコミットなら、それがmainブランチにあるのかチェックする
   tags-check:
-    uses: tarosky/workflows/.github/workflows/check-tag-in-branch
+    uses: tarosky/workflows/.github/workflows/check-tag-in-branch.yml@main
     if: contains(github.ref, 'refs/tags/')
     with:
       allowed_branch: "main"
