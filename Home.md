@@ -22,6 +22,12 @@ jobs:
         wp_version: ${{ matrix.wp }}
 ```
 
+WordPressのテスト環境を動作させるためには、[WordPressテストスイート](https://develop.svn.wordpress.org/trunk/)を用意しなければならず、WP-CLIチームがメンテナンスしている[install-wp-tests.sh](https://github.com/wp-cli/scaffold-command/blob/main/templates/install-wp-tests.sh)などを使うことが求められます。
+
+このアクションでは指定したWordPressとPHPのバージョンをインストールし、MySQLを起動してテストのための環境を用意します。
+
+[wp-env](https://ja.wordpress.org/team/handbook/block-editor/reference-guides/packages/packages-env/)のようなDockerを使って開発している場合はGitHub ActionsでDockerを動かすことでローカルと同じテスト環境を再現できます。
+
 ### PHP CodeSniffer
 
 PHPでcomposerをインストールし、スクリプトを実行します。`composer lint` で動作します。コマンド名を変更する場合は `composer_command: lint_php` で指定してください。
