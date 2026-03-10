@@ -22,6 +22,35 @@ jobs:
         wp_version: ${{ matrix.wp }}
 ```
 
+#### コードカバレッジ
+
+`coverage: true` を指定すると、[pcov](https://github.com/krakjoe/pcov)を使ったコードカバレッジ計測が有効になります。結果はGitHub Job Summaryに出力され、`coverage.xml`（Clover形式）がartifactとしてアップロードされます。
+
+```yaml
+jobs:
+  test:
+    strategy:
+      matrix:
+        php: [ '7.4', '8.0' ]
+        wp: [ 'latest', '5.9' ]
+    uses: tarosky/workflows/.github/workflows/wp-unit-test.yml@main
+    with:
+        php_version: ${{ matrix.php }}
+        wp_version: ${{ matrix.wp }}
+        # PHP 8.0 + latest の組み合わせでのみカバレッジを計測
+        coverage: ${{ matrix.php == '8.0' && matrix.wp == 'latest' }}
+```
+
+呼び出し側の `phpunit.xml.dist` に `<coverage>` セクションが必要です。また、`composer test` が PHPUnit を直接呼んでおり、`--` でPHPUnit引数を渡せる前提です。
+
+```xml
+<coverage processUncoveredFiles="true">
+  <include>
+    <directory suffix=".php">./src</directory>
+  </include>
+</coverage>
+```
+
 WordPressのテスト環境を動作させるためには、[WordPressテストスイート](https://develop.svn.wordpress.org/trunk/)を用意しなければならず、WP-CLIチームがメンテナンスしている[install-wp-tests.sh](https://github.com/wp-cli/scaffold-command/blob/main/templates/install-wp-tests.sh)などを使うことが求められます。
 
 このアクションでは指定したWordPressとPHPのバージョンをインストールし、MySQLを起動してテストのための環境を用意します。
