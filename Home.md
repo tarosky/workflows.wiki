@@ -105,14 +105,27 @@ jobs:
 
 Nodeをインストールし、npmでテストを行います。npm スクリプトで `lint` が動作することが前提です。また、`package`にコマンド名を渡すことで、ビルドが成功するかを検証することも可能です。これはdependabotなどを有効にしている場合に活用できます。
 
+`node_version` を省略すると、リポジトリルートの `.node-version` ファイルから自動的にバージョンを読み取ります。`.node-version` で統一管理している場合は省略を推奨します。
+
 ```yaml
 jobs:
   assets:
     uses: tarosky/workflows/.github/workflows/npm.yml@main
     with:
-      node_version: 16 # デフォルトは14
+      # node_version を省略すると .node-version を自動参照
       command: test # デフォルトは lint
       package: build # この場合、 npm run build を実行。指定なしなら何もしない
+```
+
+明示的にバージョンを指定することもできます。
+
+```yaml
+jobs:
+  assets:
+    uses: tarosky/workflows/.github/workflows/npm.yml@main
+    with:
+      node_version: "22"
+      command: lint
 ```
 
 ### backlog
@@ -170,6 +183,112 @@ jobs:
   auto-pr:
     uses: tarosky/workflows/.github/workflows/auto-pr.yml@main
 ```
+
+### Claude PR レビュー
+
+CIが通ったPRをClaudeが自動レビューします。WordPressプラグイン開発の観点（フック・セキュリティ・パフォーマンス・設計）でコードレビューし、リスク・スコープのラベルを付与します。
+
+**前提条件**: リポジトリのシークレットに `ANTHROPIC_API_KEY` が設定されていること。
+
+```yaml
+# .github/workflows/claude-review.yml
+name: Claude Code PR Review
+
+on:
+  workflow_run:
+    workflows: ["Test Plugin"] # CIワークフロー名に合わせて変更
+    types: [completed]
+
+jobs:
+  setup:
+    if: |
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      pr_number: ${{ steps.pr.outputs.number }}
+    steps:
+      - name: Get PR number from branch
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PR_NUMBER=$(gh pr list \
+            --repo "${{ github.repository }}" \
+            --head "${{ github.event.workflow_run.head_branch }}" \
+            --json number --jq '.[0].number')
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+  auto-review:
+    needs: setup
+    if: needs.setup.outputs.pr_number != ''
+    uses: tarosky/workflows/.github/workflows/claude-review.yml@main
+    with:
+      plugin_name: my-plugin-name  # ← プラグイン名に変更
+      ci_checks: "PHPStan Level 5, PHPCS, PHPUnit"  # ← 実際のCIチェック内容に変更
+      pr_number: ${{ fromJSON(needs.setup.outputs.pr_number) }}
+      head_sha: ${{ github.event.workflow_run.head_sha }}
+    secrets: inherit
+```
+
+プラグイン固有の観点を追加したい場合は `custom_focus` を指定します。
+
+```yaml
+    with:
+      plugin_name: rich-taxonomy
+      ci_checks: "PHPStan Level 5, PHPCS, PHPUnit, asset build"
+      pr_number: ${{ fromJSON(needs.setup.outputs.pr_number) }}
+      head_sha: ${{ github.event.workflow_run.head_sha }}
+      custom_focus: |
+        - Singleton パターンの遵守
+        - リライトルール変更時の flush_rewrite_rules 確認
+```
+
+追いコミットがあった場合は、前回のレビューコメントを参照した差分レビューを自動的に行います。
+
+---
+
+### Claude Issue トリアージ
+
+未ラベル・内容が薄いIssueをClaudeが週次でトリアージします。ラベル付け・補足コメント・重複検出を自動で行います。
+
+**前提条件**: リポジトリのシークレットに `ANTHROPIC_API_KEY` が設定されていること。
+
+```yaml
+# .github/workflows/issue-triage.yml
+name: Issue Triage
+
+on:
+  schedule:
+    - cron: '0 1 * * 1'  # 毎週月曜 01:00 UTC
+  workflow_dispatch:      # 手動実行も可能
+
+jobs:
+  triage:
+    uses: tarosky/workflows/.github/workflows/issue-triage.yml@main
+    with:
+      plugin_name: my-plugin-name  # ← プラグイン名に変更
+    secrets: inherit
+```
+
+対象期間を変更したい場合は `days` を指定します（デフォルト: 30日）。
+
+```yaml
+    with:
+      plugin_name: my-plugin-name
+      days: 14  # 過去2週間のIssueのみ対象
+```
+
+**動作内容:**
+
+| アクション | 条件 |
+|---|---|
+| `bug` / `enhancement` / `question` / `wontfix` ラベル付与 | 全対象Issue |
+| `duplicate` ラベル + 参照コメント | 既存Issueと重複していると判断された場合 |
+| 補足コメント（再現手順等を依頼） | 本文が薄い・再現手順がないバグ報告など |
+| `ai-triaged` ラベル付与 | 処理完了したIssue（次回以降スキップされる） |
 
 ## 複合アクション
 
