@@ -290,6 +290,61 @@ jobs:
 | 補足コメント（再現手順等を依頼） | 本文が薄い・再現手順がないバグ報告など |
 | `ai-triaged` ラベル付与 | 処理完了したIssue（次回以降スキップされる） |
 
+---
+
+### WP Plugin Audit
+
+WordPress.org APIとサポートフォーラムのデータを基に、プラグインの健全性をClaudeが監査します。競合プラグインとの比較、サポートトレンドの分析、メンテナンス状態のチェックを行い、アクション可能なIssueを自動作成します。
+
+**前提条件**: リポジトリのシークレットに `ANTHROPIC_API_KEY` が設定されていること。
+
+```yaml
+# .github/workflows/plugin-audit.yml
+name: Plugin Health Audit
+
+on:
+  schedule:
+    - cron: '0 3 1 * *'  # 毎月1日 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'trueならIssue作成しない'
+        type: boolean
+        default: false
+
+jobs:
+  audit:
+    uses: tarosky/workflows/.github/workflows/plugin-audit.yml@main
+    with:
+      slug: my-plugin-slug  # ← WordPress.org のプラグインslugに変更
+      language: 'ja'
+      max_issues: 3
+      dry_run: ${{ github.event.inputs.dry-run == 'true' }}
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+```
+
+Issue作成数を変更したい場合は `max_issues` を指定します（デフォルト: 5）。
+
+```yaml
+    with:
+      slug: my-plugin-slug
+      max_issues: 10        # 最大10件のIssueを作成
+      dry_run: true          # まずドライランで確認
+```
+
+**分析観点:**
+
+| 観点 | 内容 | ラベル |
+|---|---|---|
+| サポートフォーラム | 未解決率・繰り返しパターンの検出 | `support-trend` |
+| 競合比較 | タグベースで類似プラグインを検索し機能ギャップを分析 | `feature-gap` |
+| 健全性 | 最終更新日・WP互換性・PHP要件・解決率 | `health-alert` |
+
+**自動作成されるラベル:** `wp-plugin-audit`, `support-trend`, `feature-gap`, `health-alert`
+
+**重複防止:** 既存の `wp-plugin-audit` ラベル付きIssueとタイトルを比較し、類似Issueはスキップされます。
+
 ## 複合アクション
 
 複合アクションは `job.steps` で指定します。workflowと同様、オプション項目を`with`で指定します。
