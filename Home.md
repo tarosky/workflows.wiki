@@ -345,6 +345,48 @@ Issue作成数を変更したい場合は `max_issues` を指定します（デ�
 
 **重複防止:** 既存の `wp-plugin-audit` ラベル付きIssueとタイトルを比較し、類似Issueはスキップされます。
 
+### Claude Assistant
+
+Issue やPR のコメントで `@claude` とメンションすると、Claudeが文脈を読み取って応答します。コードの質問、リファクタ依頼、Issue の相談など、自由な対話に利用できます。
+
+**前提条件**: リポジトリ（またはOrganization）のシークレットに `ANTHROPIC_API_KEY` が設定されていること。
+
+```yaml
+# .github/workflows/claude-assistant.yml
+name: Claude Assistant
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  assistant:
+    uses: tarosky/workflows/.github/workflows/claude-assistant.yml@main
+    secrets: inherit
+```
+
+モデルやトリガーフレーズを変更したい場合は `with` で指定します。
+
+```yaml
+    with:
+      model: claude-opus-4-6       # デフォルト: claude-sonnet-4-6
+      trigger_phrase: '@claude-bot'  # デフォルト: @claude
+```
+
+**アクセス制御:** リポジトリに対して write 権限を持つユーザー（`OWNER` / `MEMBER` / `COLLABORATOR`）のみがトリガーできます。外部ユーザーのコメントはスキップされます。
+
+**他のClaudeワークフローとの違い:**
+
+| ワークフロー | 用途 |
+|---|---|
+| Claude PR レビュー | CI通過後に**自動**でコードレビュー |
+| Claude Issue トリアージ | 週次スケジュールで**自動**でラベル付け |
+| **Claude Assistant** | `@claude` メンションで**対話的**に応答 |
+
+---
+
 ## 複合アクション
 
 複合アクションは `job.steps` で指定します。workflowと同様、オプション項目を`with`で指定します。
