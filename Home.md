@@ -387,6 +387,93 @@ jobs:
 
 ---
 
+### Playground Preview
+
+PRごとに[WordPress Playground](https://developer.wordpress.org/playground/)のプレビューリンクを自動生成します。PRにプッシュするとプラグインがビルドされ、Playgroundで即座に動作確認できるURLがPRコメントに投稿されます。
+
+2つの共有ワークフローで構成されています。
+
+| ワークフロー | トリガー | 役割 |
+|---|---|---|
+| `playground-preview-build.yml` | `pull_request` | プラグインZIPをビルドしてアーティファクトとしてアップロード |
+| `playground-preview-publish.yml` | `workflow_run` | アーティファクトを公開URLに配置し、PRにプレビューコメントを投稿 |
+
+**前提条件:**
+- リポジトリに `.distignore` ファイルがあること（ZIPから除外するファイルの一覧）
+- ビルドコマンドが正常に動作すること（デフォルト: `composer install --no-dev --prefer-dist && npm ci && npm run package`）
+
+呼び出し側のリポジトリには以下の2ファイルを用意します。
+
+**ビルドワークフロー（PR時に実行）:**
+
+```yaml
+# .github/workflows/playground-build.yml
+name: Playground Build
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  build:
+    uses: tarosky/workflows/.github/workflows/playground-preview-build.yml@main
+```
+
+**パブリッシュワークフロー（ビルド完了後に実行）:**
+
+```yaml
+# .github/workflows/playground-publish.yml
+name: Playground Publish
+
+on:
+  workflow_run:
+    workflows: ["Playground Build"]  # ↑のワークフロー名に合わせる
+    types: [completed]
+
+jobs:
+  publish:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request'
+    uses: tarosky/workflows/.github/workflows/playground-preview-publish.yml@main
+    secrets: inherit
+```
+
+**カスタマイズ例:**
+
+ビルド設定を変更したい場合は `with` で指定します。
+
+```yaml
+  build:
+    uses: tarosky/workflows/.github/workflows/playground-preview-build.yml@main
+    with:
+      plugin_slug: my-plugin       # デフォルト: リポジトリ名
+      php_version: '8.0'           # デフォルト: 7.4
+      node_version: '20'           # デフォルト: .node-version を自動参照
+      build_command: 'npm ci && npm run build'  # ビルドコマンドを変更
+      retention_days: 3            # アーティファクト保持日数（デフォルト: 7）
+```
+
+パブリッシュ側で古いアーティファクトの保持数を変更できます。
+
+```yaml
+  publish:
+    uses: tarosky/workflows/.github/workflows/playground-preview-publish.yml@main
+    with:
+      plugin_slug: my-plugin       # ビルド側と合わせる
+      artifacts_to_keep: '5'       # PR毎に保持する古いアーティファクト数（デフォルト: 2）
+    secrets: inherit
+```
+
+**仕組み:**
+
+1. PRにプッシュすると `playground-preview-build.yml` がプラグインをビルドし、ZIPをアーティファクトとしてアップロード
+2. ビルド成功後 `playground-preview-publish.yml` が `workflow_run` で起動
+3. アーティファクトを公開URLに配置し、WordPress Playgroundのブループリントを生成
+4. PRにPlaygroundプレビューリンク付きのコメントが自動投稿される
+
+---
+
 ## 複合アクション
 
 複合アクションは `job.steps` で指定します。workflowと同様、オプション項目を`with`で指定します。
