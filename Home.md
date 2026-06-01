@@ -474,6 +474,50 @@ jobs:
 
 ---
 
+### watchtower 通知
+
+リリース時に [tarosky/watchtower](https://github.com/tarosky/watchtower) へ通知し、プラグインの更新を検知できるようにします。
+
+- **シークレット・鍵は不要**です。GitHub の OIDC トークンを取得して watchtower へ POST するだけなので、外部パートナーが参加する `taro-*` リポにもそのまま配置できます。
+- 呼び出し元ジョブに `permissions: id-token: write` を付与してください。reusable 側ジョブの `id-token: write` はここから継承されます。
+- プラグイン名は body に送りません。watchtower 側が OIDC トークンの `repository` クレームから導出するため、別リポが他プラグインのリリースを詐称できません。
+- `release: { types: [released] }` で発火します（prerelease は除外）。
+
+```yaml
+name: Notify watchtower on release
+
+on:
+  release:
+    types: [released]   # prerelease も拾うなら [released, prereleased]
+
+jobs:
+  notify:
+    permissions:
+      id-token: write   # 必須。reusable 側へ継承される
+      contents: read
+    uses: tarosky/workflows/.github/workflows/watchtower-notify.yml@main
+    # 既定値と変えたい場合のみ with を指定:
+    # with:
+    #   endpoint: https://watchtower.maintic.com/notify
+    #   audience: watchtower
+```
+
+| input | デフォルト | 説明 |
+|---|---|---|
+| `endpoint` | `https://watchtower.maintic.com/notify` | watchtower の通知エンドポイント URL |
+| `audience` | `watchtower` | OIDC token の audience。watchtower 側 `WATCHTOWER_OIDC_AUDIENCE` と一致させる |
+
+**デバッグ:**
+
+| 症状 | 原因の可能性 |
+|---|---|
+| 401 | audience 不一致 / トークン失効 / 署名検証失敗 |
+| 403 | `repository_owner != tarosky`、または `event_name != release`（fork や別 org からの呼び出しは弾かれる） |
+| 5xx | watchtower 側の問題。Cloud Run ログ（`gcloud run services logs read watchtower`）を確認 |
+| OIDC トークン取得失敗 | 呼び出し元ジョブに `permissions: id-token: write` を付けているか確認 |
+
+---
+
 ## 複合アクション
 
 複合アクションは `job.steps` で指定します。workflowと同様、オプション項目を`with`で指定します。
