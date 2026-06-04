@@ -500,12 +500,17 @@ jobs:
     # with:
     #   endpoint: https://watchtower.maintic.com/notify
     #   audience: watchtower
+    #   slug: my-plugin   # リポ名 ≠ プラグイン slug / monorepo の場合のみ
 ```
+
+- 通常はプラグイン slug を送る必要はありません。watchtower 側が OIDC トークンの `repository` クレーム（`tarosky/kestrel` → `kestrel`）から導出します。
+- **リポ名 ≠ プラグイン slug**（例: `tarosky/kestrel` の中身が `kestrel-wp`）や monorepo の場合は `slug` を指定してください。未指定のままだと watchtower 側で照合できず、通知が静かに無視されます。
 
 | input | デフォルト | 説明 |
 |---|---|---|
 | `endpoint` | `https://watchtower.maintic.com/notify` | watchtower の通知エンドポイント URL |
 | `audience` | `watchtower` | OIDC token の audience。watchtower 側 `WATCHTOWER_OIDC_AUDIENCE` と一致させる |
+| `slug` | `''`（空） | プラグイン slug。リポ名と異なる / monorepo の場合に指定。未指定ならリポ名（repository クレーム由来）が使われる |
 
 **デバッグ:**
 
