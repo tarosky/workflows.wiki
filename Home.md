@@ -462,15 +462,23 @@ jobs:
     with:
       plugin_slug: my-plugin       # ビルド側と合わせる
       artifacts_to_keep: '5'       # PR毎に保持する古いアーティファクト数（デフォルト: 2）
+      release_tag: ci-artifacts    # ZIPをホストするリリースのタグ（デフォルト: ci-artifacts）
+      keep_release_draft: false    # 下記「注意」を参照（デフォルト: false = 公開）
     secrets: inherit
 ```
+
+**⚠️ ホスティング用リリースは公開状態が必須:**
+
+プレビュー用ZIPは GitHub Actions のアーティファクト（認証が必要でブラウザから直接ダウンロードできない）を、`ci-artifacts` という**リリースのアセットとして再ホスト**することで公開URL化しています。ここで使う upstream アクションはこのリリースを**下書き（draft）で作成**しますが、**draft リリースのアセットは匿名アクセスで 404 になり、Playground が ZIP を取得できません**。
+
+そのため本ワークフローは expose 後にこのリリースを**自動で公開（publish）します**（`keep_release_draft: false`、デフォルト）。ZIPを別の公開経路で配信していてリリースを draft のままにしたい場合のみ `keep_release_draft: true` を指定してください。
 
 **仕組み:**
 
 1. PRにプッシュすると `playground-preview-build.yml` がプラグインをビルドし、ZIPをアーティファクトとしてアップロード
 2. ビルド成功後 `playground-preview-publish.yml` が `workflow_run` で起動
-3. アーティファクトを公開URLに配置し、WordPress Playgroundのブループリントを生成
-4. PRにPlaygroundプレビューリンク付きのコメントが自動投稿される
+3. アーティファクトを `ci-artifacts` リリースのアセットとして再ホストし、公開URL化（リリースが draft の場合は自動で公開）
+4. WordPress Playgroundのブループリントを生成し、PRにプレビューリンク付きのコメントが自動投稿される
 
 ---
 
