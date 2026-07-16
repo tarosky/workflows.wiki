@@ -248,6 +248,20 @@ jobs:
 
 追いコミットがあった場合は、前回のレビューコメントを参照した差分レビューを自動的に行います。
 
+**bot が作成した PR について:**
+
+Claude Tag（Slack から PR を作成する機能）など bot が起点となった PR は、`claude-code-action` の bot ガードにより既定では自動レビューが弾かれます（`Workflow initiated by non-human actor`）。本ワークフローは `allowed_bots` を既定で `claude` に設定しているため、Claude Tag 由来の PR でも自動レビューが走ります。他の bot（例: `dependabot`）も許可したい場合や全 bot を許可したい場合は指定を変更します。
+
+```yaml
+    with:
+      plugin_name: my-plugin-name
+      pr_number: ${{ fromJSON(needs.setup.outputs.pr_number) }}
+      head_sha: ${{ github.event.workflow_run.head_sha }}
+      allowed_bots: 'claude,dependabot'  # デフォルト: 'claude'（'*' で全 bot 許可）
+```
+
+> ⚠️ public リポジトリで `'*'` を指定すると外部 App が誘発できる余地が広がります。呼び出し側で fork（`head_repository != github.repository`）は除外していますが、必要な bot 名だけを列挙するのが安全です。
+
 ---
 
 ### Claude Issue トリアージ
