@@ -184,6 +184,24 @@ jobs:
     uses: tarosky/workflows/.github/workflows/auto-pr.yml@main
 ```
 
+### Claude 系ワークフロー共通: モデル指定
+
+Claude PR レビュー / Claude Issue トリアージ / WP Plugin Audit / Claude Assistant は、いずれも `model` input でモデルを指定できます。デフォルトは **`sonnet`（エイリアス）** です。
+
+| 指定方法 | 例 | 挙動 |
+|---|---|---|
+| エイリアス（推奨） | `sonnet` / `opus` / `haiku` | Claude Code が実行時点の最新モデルに解決する。モデルが廃止されても壊れない |
+| フル ID | `claude-sonnet-5` など | そのモデルに固定する。挙動・単価を変えたくない場合に使う。廃止されると動かなくなるので注意 |
+
+```yaml
+    with:
+      model: opus  # レビュー品質を優先したいリポジトリ（決済を扱うなど）
+```
+
+エイリアスの場合、新しいモデルが出ると挙動と単価が予告なく変わります。実際に解決されたモデル ID とコストは、各ジョブの **Job Summary**（および `Report Claude model` ステップのログ）に出力されるので、そこで確認してください。
+
+---
+
 ### Claude PR レビュー
 
 CIが通ったPRをClaudeが自動レビューします。WordPressプラグイン開発の観点（フック・セキュリティ・パフォーマンス・設計）でコードレビューし、リスク・スコープのラベルを付与します。
@@ -385,7 +403,7 @@ jobs:
 
 ```yaml
     with:
-      model: claude-opus-4-6       # デフォルト: claude-sonnet-4-6
+      model: opus                  # デフォルト: sonnet（「モデル指定」参照）
       trigger_phrase: '@claude-bot'  # デフォルト: @claude
 ```
 
@@ -586,4 +604,24 @@ jobs:
         with:
           version: ${{ github.ref }} # 大体の場合はGitHubのタグを参照します。
           files: style.css # カンマ区切りで記載できます。
+```
+
+### claude-model-summary
+
+`anthropics/claude-code-action` の実行ログ（`execution_file`）から、実際に解決されたモデル ID とコストを Job Summary に出力します。Claude 系の共有ワークフローでは組み込み済みです。独自に `claude-code-action` を使うワークフローで利用する場合は、Claude のステップに `id` を付けて呼び出します。
+
+```yaml
+      - name: Run Claude
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_args: --model sonnet
+          # ...
+
+      - name: Report Claude model
+        if: always() && steps.claude.outputs.execution_file != ''
+        uses: tarosky/workflows/actions/claude-model-summary@main
+        with:
+          execution_file: ${{ steps.claude.outputs.execution_file }}
+          requested_model: sonnet
 ```
