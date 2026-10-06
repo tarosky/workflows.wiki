@@ -628,7 +628,7 @@ jobs:
 
 ### kunoichi-deploy
 
-ビルド済みの zip を [Kunoichi Market](https://kunoichiwp.com) に新しいバージョンとして登録します（`POST /wp-json/makibishi/v1/deploy`）。デプロイキーは商品ごとに発行されるので、マーケットの販売者ダッシュボードで発行して repository secret（例: `KUNOICHI_DEPLOY_KEY`）に登録してください。
+ビルド済みの zip を [Kunoichi Market](https://kunoichiwp.com) に新しいバージョンとして登録します（`POST /wp-json/makibishi/v1/deploy`）。デプロイキーは商品ごとに発行されます。現在はマーケットの管理者が `wp makibishi deploy-key create <product_id>` で発行します（販売者ダッシュボードからの発行は準備中）。発行されたキーを repository secret（例: `KUNOICHI_DEPLOY_KEY`）に登録してください。
 
 ```yaml
 on:
