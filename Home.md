@@ -625,3 +625,50 @@ jobs:
           execution_file: ${{ steps.claude.outputs.execution_file }}
           requested_model: sonnet
 ```
+
+### kunoichi-deploy
+
+ビルド済みの zip を [Kunoichi Market](https://kunoichiwp.com) に新しいバージョンとして登録します（`POST /wp-json/makibishi/v1/deploy`）。デプロイキーは商品ごとに発行されるので、マーケットの販売者ダッシュボードで発行して repository secret（例: `KUNOICHI_DEPLOY_KEY`）に登録してください。
+
+```yaml
+on:
+  release:
+    types: [published]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # ... checkout / versioning / zip 作成 ...
+      - name: Deploy to Kunoichi Market
+        uses: tarosky/workflows/actions/kunoichi-deploy@main
+        with:
+          deploy-key: ${{ secrets.KUNOICHI_DEPLOY_KEY }}
+          file: my-plugin.zip # zip は <slug>/ ディレクトリで包んでおくこと
+```
+
+| 入力 | 必須 | 既定値 | 説明 |
+|---|---|---|---|
+| `deploy-key` | ✓ | — | デプロイキー（`mkbs_…`） |
+| `file` | ✓ | — | アップロードする zip のパス |
+| `version` | | `github.ref_name` | 登録するバージョン（`x.y.z`。先頭の `v` は可） |
+| `endpoint` | | `https://kunoichiwp.com` | マーケットの URL。ステージングに送るときに変更する |
+| `slug` | | 商品スラッグ | ファイル名に使うスラッグ |
+| `force` | | `false` | 同じバージョンが登録済みなら上書きする |
+| `basic-auth-user` / `basic-auth-password` | | 空 | Basic 認証付きの環境（ステージング等）用。両方指定したときのみ有効 |
+
+出力 `file` に、登録されたファイル名（例: `my-plugin-1.2.3.zip`）が入ります。同じバージョンを再送すると 409 で失敗するので、バージョンを上げるか `force: true` を指定してください。
+
+ステージングへ送る例（`tarosky/kunoichi-sample-plugin` で利用中）:
+
+```yaml
+        with:
+          deploy-key: ${{ secrets.KUNOICHI_DEPLOY_KEY }}
+          file: my-plugin.zip
+          endpoint: https://ts-kunoichimarket-staging.click
+          basic-auth-user: ${{ secrets.STAGING_BASIC_AUTH_USER }}
+          basic-auth-password: ${{ secrets.STAGING_BASIC_AUTH_PASSWORD }}
+```
+
+> [!NOTE]
+> デプロイキーは常に `X-Makibishi-Deploy-Key` ヘッダーで送ります（`Authorization` は Basic 認証が使うため）。Basic 認証付きの環境で `invalid_username` などの 401 が返る場合は、WordPress が Basic 認証の情報をアプリケーションパスワードとして検証しています。
