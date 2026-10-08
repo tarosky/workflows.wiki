@@ -564,6 +564,8 @@ jobs:
 
 重大度 中以上の該当が無ければ Issue は作成しません。動的なフック名・`vendor/` 内のライブラリ・CSS の見た目の変化は検出できないので、メジャーアップデート前の目視確認は引き続き必要です。カタログの作り方は [wp-compat/README.md](https://github.com/tarosky/workflows/tree/main/wp-compat) を参照してください。
 
+カタログは tarosky/workflows 側で毎日自動更新されます（WordPress のベータ・RC・正式版や新しい Dev Notes を検出）。更新が公開されると Slack に通知され、各リポジトリの Issue は次回の定期実行で更新されます。
+
 ---
 
 ### watchtower 通知
