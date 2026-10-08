@@ -514,6 +514,58 @@ jobs:
 
 ---
 
+### WP Compat Check
+
+WordPress本体のアップデートで影響しうる箇所を、[互換性カタログ](https://tarosky.github.io/workflows/)とリポジトリのコードを照合して検出し、Issue を作成・更新します。1リポジトリ×1リリースにつき1 Issue（タイトル「WordPress 7.2 互換性チェック」など）で、再実行時は本文を更新し、チェック済みの項目は引き継ぎます。
+
+**前提条件**: なし（シークレット不要）。カタログは実行時に GitHub Pages から取得するので、`@main` 以外に固定しても最新のカタログで照合されます。
+
+```yaml
+# .github/workflows/wp-compat.yml
+name: WP Compat Check
+
+on:
+  schedule:
+    - cron: '0 0 * * 1' # 毎週月曜。ベータ・RC期間中に新しい変更を拾う
+  workflow_dispatch:
+    inputs:
+      to:
+        description: 更新先（例 7.2、latest）
+        default: latest
+      from:
+        description: 現在のバージョン（空なら更新先の直前のリリース）
+        default: ''
+
+jobs:
+  check:
+    uses: tarosky/workflows/.github/workflows/wp-compat-check.yml@main
+    permissions:
+      contents: read
+      issues: write
+    with:
+      to: ${{ inputs.to || 'latest' }}
+      from: ${{ inputs.from || '' }}
+```
+
+| input | デフォルト | 説明 |
+|---|---|---|
+| `to` | `latest` | 更新先。`latest` はカタログの最新（ベータ・trunk を含む）。`7.1` は 7.1 系の最新、`7.1.0` は厳密に 7.1.0 |
+| `from` | `''` | 現在のバージョン。長く更新していないサイトは `6.6` のように指定すると、間のリリースをすべて照合する |
+| `path` | `.` | 照合するディレクトリ |
+| `exclude` | `''` | 追加で除外するディレクトリ名（カンマ区切り）。`vendor`・`node_modules`・`build`・`dist`・`tests` は常に除外 |
+| `label` | `wp-compat` | Issue のラベル（無ければ作成） |
+| `dry_run` | `false` | `true` なら Issue を作らず Job Summary にだけ出力 |
+
+検出結果は次の3つに分かれます。
+
+- **該当**: 関数・フック・クラス・ハンドルなどが一致（重大度 低は折りたたみ）
+- **目視チェック**: シンボルでは判定できない重大な変更（エディタの iframe 化など）
+- **参考**: 関連パッケージを使っているだけのもの（折りたたみ）
+
+重大度 中以上の該当が無ければ Issue は作成しません。動的なフック名・`vendor/` 内のライブラリ・CSS の見た目の変化は検出できないので、メジャーアップデート前の目視確認は引き続き必要です。カタログの作り方は [wp-compat/README.md](https://github.com/tarosky/workflows/tree/main/wp-compat) を参照してください。
+
+---
+
 ### watchtower 通知
 
 リリース時に [tarosky/watchtower](https://github.com/tarosky/watchtower) へ通知し、プラグインの更新を検知できるようにします。
