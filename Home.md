@@ -533,7 +533,7 @@ on:
         description: 更新先（例 7.2、latest）
         default: latest
       from:
-        description: 現在のバージョン（空なら更新先の直前のリリース）
+        description: 現在のバージョン（空なら readme の Tested up to）
         default: ''
 
 jobs:
@@ -550,7 +550,7 @@ jobs:
 | input | デフォルト | 説明 |
 |---|---|---|
 | `to` | `latest` | 更新先。`latest` はカタログの最新（ベータ・trunk を含む）。`7.1` は 7.1 系の最新、`7.1.0` は厳密に 7.1.0 |
-| `from` | `''` | 現在のバージョン。長く更新していないサイトは `6.6` のように指定すると、間のリリースをすべて照合する |
+| `from` | `''` | 現在のバージョン。空なら readme の `Tested up to`、無ければ更新先の直前のリリース。長く更新していないサイト向けに `6.6` のように指定すると、間のリリースをすべて照合する |
 | `path` | `.` | 照合するディレクトリ |
 | `exclude` | `''` | 追加で除外するディレクトリ名（カンマ区切り）。`vendor`・`node_modules`・`build`・`dist`・`tests` は常に除外 |
 | `label` | `wp-compat` | Issue のラベル（無ければ作成） |
