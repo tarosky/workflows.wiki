@@ -198,7 +198,7 @@ Claude PR レビュー / Claude Issue トリアージ / WP Plugin Audit / Claude
       model: opus  # レビュー品質を優先したいリポジトリ（決済を扱うなど）
 ```
 
-エイリアスの場合、新しいモデルが出ると挙動と単価が予告なく変わります。実際に解決されたモデル ID とコストは、各ジョブの **Job Summary**（および `Report Claude model` ステップのログ）に出力されるので、そこで確認してください。
+エイリアスの場合、新しいモデルが出ると挙動と単価が予告なく変わります。実際に解決されたモデル ID とコストは、各ジョブの **Job Summary**（および `Report Claude model` ステップのログ）に出力されるので、そこで確認してください。ターン数・所要時間・拒否されたツールも同じ場所に出ます（[claude-model-summary](#claude-model-summary) 参照）。
 
 ---
 
@@ -393,11 +393,20 @@ on:
   pull_request_review_comment:
     types: [created]
 
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
 jobs:
   assistant:
     uses: tarosky/workflows/.github/workflows/claude-assistant.yml@main
     secrets: inherit
 ```
+
+> **`permissions` は省略しないこと。** 再利用ワークフローは、呼び出し側が許可した権限しか使えません。1つでも欠けていると（特に `actions: read`）、ジョブは起動前に `startup_failure` で終わり、`@claude` が無反応に見えるだけでコメントもログも残りません。
 
 モデルやトリガーフレーズを変更したい場合は `with` で指定します。
 
@@ -662,7 +671,43 @@ jobs:
 
 ### claude-model-summary
 
-`anthropics/claude-code-action` の実行ログ（`execution_file`）から、実際に解決されたモデル ID とコストを Job Summary に出力します。Claude 系の共有ワークフローでは組み込み済みです。独自に `claude-code-action` を使うワークフローで利用する場合は、Claude のステップに `id` を付けて呼び出します。
+`anthropics/claude-code-action` の実行ログ（`execution_file`）を集計し、次の項目を Job Summary とログ（`::notice`）に出力します。Claude 系の共有ワークフローでは組み込み済みです。
+
+| 項目 | 内容 |
+|---|---|
+| 指定 / 解決 | `--model` に渡した値と、実際に使われたモデル ID |
+| コスト | `total_cost_usd` |
+| ターン数 / 所要時間 | `num_turns` / `duration_ms` |
+| 拒否 | 許可されていないツールを使おうとして断られた回数と、そのツール名 |
+
+拒否が多い場合は、`--allowedTools` かプロンプトが実際の使われ方と合っていない可能性があります。
+
+**ツールの入力内容は出力しません**（公開リポジトリのログは誰でも見られるため）。Bash はコマンド名だけに縮めます。
+
+- `gh` / `git` / `npm` / `composer` などはサブコマンドまで残す（例: `Bash(gh api)`）
+- 複合コマンドは分割して並べる（例: `cd src && php -l x.php` → `Bash(cd + php)`）。どれが拒否されたかまでは分からない
+- 引数・パス・クォート内の文字列・heredoc の本文は出さない
+
+#### メトリクスの保存（`save_metrics`）
+
+`save_metrics: true` のとき、上の項目を JSON にした artifact（`claude-metrics-*`、30日保存）を呼び出し側のリポジトリに保存します。中身はリポジトリ・ワークフロー・ジョブ・イベント・run_id と上の集計値だけで、プロンプトやツールの入力は含みません。外部には送信しません。
+
+共有ワークフローでは、呼び出し側の変数 `TAROSKY_CLAUDE_METRICS` で次のように決まります。Organization 変数に設定すれば、各リポジトリの変更は不要です。
+
+| 呼び出し側 | `TAROSKY_CLAUDE_METRICS` | 保存 |
+|---|---|---|
+| tarosky のリポジトリ | 未設定 | する（デフォルト） |
+| tarosky のリポジトリ | `false` | しない |
+| その他の Organization | `true` | する |
+| その他の Organization | 未設定 | しない |
+
+```shell
+gh variable set TAROSKY_CLAUDE_METRICS --org your-org --body true --visibility all
+```
+
+#### 独自のワークフローで使う
+
+独自に `claude-code-action` を使うワークフローで利用する場合は、Claude のステップに `id` を付けて呼び出します。
 
 ```yaml
       - name: Run Claude
@@ -678,6 +723,7 @@ jobs:
         with:
           execution_file: ${{ steps.claude.outputs.execution_file }}
           requested_model: sonnet
+          save_metrics: false  # true で artifact を保存（デフォルト: false）
 ```
 
 ### kunoichi-deploy
